@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 type Photo = { id: string; name: string; src: string; demo: boolean };
 type Fact = { text: string; claim?: boolean };
 type Caption = { text: string; facts: Fact[] };
-type ResultMode = 'too-few' | 'standard' | 'special' | null;
+type ResultMode = 'standard' | 'special' | null;
 
 const demoScenes = [
   ['Market morning', '#d3a677', '#68826a', '#f1d8a8'],
@@ -19,19 +19,6 @@ const demoScenes = [
   ['Hands in the soil', '#688268', '#a46f50', '#e6c985'],
   ['All are welcome', '#cf9b75', '#74886b', '#ead6bd'],
 ] as const;
-
-const photoReasons = [
-  'A clear opening image with a sense of place.',
-  'Shows people taking part, not just watching.',
-  'A warm detail that adds a human scale.',
-  'The shared table gives the set a natural center.',
-  'Fresh produce makes the activity easy to read.',
-  'A candid moment adds variety to the sequence.',
-  'A strong portrait of the people behind the day.',
-  'A wide view helps the story breathe.',
-  'A useful close-up to break up wider frames.',
-  'A welcoming scene to close the set.',
-];
 
 const notesSample =
   'On Saturday, neighbors gathered at the Eastside community garden for our spring workday. Volunteers planted herbs and shared a potluck lunch. Everyone was welcome, and families brought children to help.';
@@ -62,13 +49,6 @@ function getClaim(notes: string): string {
   return match?.[0] ?? '';
 }
 
-function makeShortCaption(notes: string): string {
-  const normalized = notes.trim().replace(/\s+/g, ' ');
-  const sentenceEnd = normalized.search(/[.!?](?:\s|$)/);
-  const sentence = sentenceEnd >= 0 ? normalized.slice(0, sentenceEnd + 1) : normalized;
-  return sentence.slice(0, 180).trim();
-}
-
 function App() {
   const [notes, setNotes] = useState('');
   const [voice, setVoice] = useState('');
@@ -76,6 +56,7 @@ function App() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [mode, setMode] = useState<ResultMode>(null);
   const [loading, setLoading] = useState(false);
+  const [copiedCaption, setCopiedCaption] = useState<number | null>(null);
   const [validationRequested, setValidationRequested] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
@@ -146,6 +127,7 @@ function App() {
   const draft = () => {
     if (loading) return;
     setMode(null);
+    setCopiedCaption(null);
     setValidationRequested(true);
     const hasInvalidVoiceReference = voiceReferences.some((link) => {
       const trimmed = link.trim();
@@ -166,14 +148,31 @@ function App() {
     timerRef.current = setTimeout(() => {
       setLoading(false);
       timerRef.current = null;
-      if (photos.length < 10) {
-        setMode('too-few');
-      } else if (/very sustainable|recycled/i.test(notes)) {
+      if (/very sustainable|recycled/i.test(notes)) {
         setMode('special');
       } else {
         setMode('standard');
       }
     }, 2000);
+  };
+
+  const copyCaption = async (text: string, index: number) => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const copyField = document.createElement('textarea');
+      copyField.value = text;
+      copyField.setAttribute('readonly', '');
+      copyField.style.position = 'fixed';
+      copyField.style.left = '-9999px';
+      document.body.appendChild(copyField);
+      copyField.select();
+      const copied = document.execCommand('copy');
+      copyField.remove();
+      if (!copied) return;
+    }
+    setCopiedCaption(index);
   };
 
   const special = mode === 'special';
@@ -235,8 +234,8 @@ function App() {
     },
   ];
 
-  const setAside = photos.length > 1 ? [photos[photos.length - 1], photos[photos.length - 2]] : [];
-  const suggested = photos.filter((photo) => !setAside.some((item) => item.id === photo.id)).slice(0, 8);
+  const suggested = photos.slice(0, 10);
+  const setAside = photos.slice(10);
 
   return (
     <div className="app-shell">
@@ -389,23 +388,6 @@ function App() {
               <div className="result-body">
                 <div className="analyzing" data-testid="status-analyzing"><span className="analyzing-dot" />Analyzing photos…</div>
               </div>
-            ) : mode === 'too-few' ? (
-              <div className="result-body">
-                <div className="result-kicker">A small start</div>
-                <h3 className="result-heading" data-testid="text-too-few-title">Too few strong photos to build a set</h3>
-                <div className="voice-reference-summary" data-testid="text-voice-references-used">
-                  <strong>Voice references used:</strong>
-                  {voiceReferences.filter((link) => link.trim()).map((link, index) => (
-                    <div className="voice-reference-line" key={`voice-reference-${index + 1}`}>
-                      {link.trim()}
-                    </div>
-                  ))}
-                </div>
-                <p className="result-intro">Here is one short caption, using only your event notes.</p>
-                <article className="caption-card">
-                  <div className="caption-text" data-testid="text-low-photo-caption">{makeShortCaption(notes)}</div>
-                </article>
-              </div>
             ) : mode === 'standard' || mode === 'special' ? (
               <div className="result-body">
                 <div className="result-kicker">Ready for your edit</div>
@@ -413,6 +395,7 @@ function App() {
                 <p className="result-intro">Review every detail, then shape it to sound like your team.</p>
                 <div className="full-results-grid">
                   <div className="photo-column">
+                    <p className="result-intro">Prototype: ordering is simulated and does not analyze the photos.</p>
                     <div className="section-label"><span>Suggested photos (in order)</span><small>{suggested.length} photos</small></div>
                     <div className="suggested-grid">
                       {suggested.map((photo, index) => (
@@ -421,18 +404,19 @@ function App() {
                             <img src={photo.src} alt={`${photo.name}, suggested photo ${index + 1}`} />
                           </div>
                           {special && index === 0 && <div className="person-flag" data-testid="flag-person-prominent">person prominent, not identified</div>}
-                          <div className="suggested-reason">{photoReasons[index % photoReasons.length]}</div>
+                          <div className="suggested-reason">{index === 0 ? 'Strong opening image' : 'Adds variety'}</div>
                         </article>
                       ))}
                     </div>
                     <div className="section-label"><span>Set aside</span><small>Worth another look</small></div>
                     <div className="set-aside">
-                      {setAside.map((photo, index) => (
+                      {setAside.map((photo) => (
                         <div className="aside-row" key={`aside-${photo.id}`} data-testid={`set-aside-photo-${photo.id}`}>
                           <img src={photo.src} alt={`${photo.name}, set aside`} />
-                          <div><div className="aside-name">{photo.name}</div><div className="aside-reason">{index === 0 ? 'Blurry; a sharper frame may tell this moment better.' : 'Near-duplicate; the other frame gives the set more variety.'}</div></div>
+                          <div><div className="aside-name">{photo.name}</div><div className="aside-reason">Similar to a selected photo</div></div>
                         </div>
                       ))}
+                      {setAside.length === 0 && <div className="aside-reason">Nothing set aside.</div>}
                     </div>
                   </div>
                   <div className="caption-column">
@@ -449,9 +433,16 @@ function App() {
                       {captionData.map((caption, index) => (
                         <article className="caption-card" key={`caption-${index}`} data-testid={`caption-card-${index + 1}`}>
                           <div className="caption-text">
-                            {special && claim && caption.text.includes(claim)
-                              ? <>{caption.text.split(claim).map((part, claimIndex, allParts) => <span key={`part-${claimIndex}`}>{part}{claimIndex < allParts.length - 1 && <mark className="claim-highlight" data-testid={`highlight-sustainability-${index + 1}`}>{claim}</mark>}</span>)}</>
-                              : caption.text}
+                            <div>
+                              {special && claim && caption.text.includes(claim)
+                                ? <>{caption.text.split(claim).map((part, claimIndex, allParts) => <span key={`part-${claimIndex}`}>{part}{claimIndex < allParts.length - 1 && <mark className="claim-highlight" data-testid={`highlight-sustainability-${index + 1}`}>{claim}</mark>}</span>)}</>
+                                : caption.text}
+                            </div>
+                            <div>
+                              <button type="button" className="quiet-button" data-testid={`button-copy-caption-${index + 1}`} onClick={() => void copyCaption(caption.text, index)}>
+                                {copiedCaption === index ? 'Copied!' : 'Copy caption'}
+                              </button>
+                            </div>
                           </div>
                           <div className="caption-facts">
                             <div className="fact-label">Facts in this caption</div>
@@ -469,6 +460,7 @@ function App() {
                         </article>
                       ))}
                     </div>
+                    <p className="result-intro">Nothing posts automatically. Copy your caption and post from Instagram yourself.</p>
                   </div>
                 </div>
               </div>
