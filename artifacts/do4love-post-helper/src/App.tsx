@@ -46,6 +46,7 @@ function Icon({ kind }: { kind: 'mark' | 'upload' | 'spark' }) {
 
 function App() {
   const [notes, setNotes] = useState('');
+  const [sampleNotesUntouched, setSampleNotesUntouched] = useState(false);
   const [voice, setVoice] = useState('');
   const [voiceReferences, setVoiceReferences] = useState(['', '', '']);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -92,6 +93,7 @@ function App() {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrls.current.clear();
     setNotes(notesSample);
+    setSampleNotesUntouched(true);
     setVoice(voiceSample);
     setVoiceReferences(voiceReferencesSample);
     setPhotos(demoScenes.map(([name], index) => ({
@@ -110,6 +112,7 @@ function App() {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrls.current.clear();
     setNotes('');
+    setSampleNotesUntouched(false);
     setVoice('');
     setVoiceReferences(['', '', '']);
     setPhotos([]);
@@ -143,7 +146,7 @@ function App() {
     timerRef.current = setTimeout(() => {
       setLoading(false);
       timerRef.current = null;
-      if (/very sustainable|recycled/i.test(notes)) {
+      if (!sampleNotesUntouched && /very sustainable|recycled/i.test(notes)) {
         setMode('special');
       } else {
         setMode('standard');
@@ -269,7 +272,7 @@ function App() {
                   <label htmlFor="event-notes">Event notes</label>
                   <span className="field-hint">What happened?</span>
                 </div>
-                <textarea id="event-notes" className="text-field" data-testid="input-event-notes" value={notes} onChange={(event) => { setNotes(event.target.value); setMode(null); }} placeholder="Who was there? What did you do? Anything worth remembering?" />
+                <textarea id="event-notes" className="text-field" data-testid="input-event-notes" value={notes} onChange={(event) => { setNotes(event.target.value); setSampleNotesUntouched(false); setMode(null); }} placeholder="Who was there? What did you do? Anything worth remembering?" />
                 {showMissingNotes && (
                   <div className="field-error" role="alert" data-testid="error-event-notes">
                     Add event notes before drafting.
