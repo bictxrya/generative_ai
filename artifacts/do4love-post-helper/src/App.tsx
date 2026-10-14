@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 type Photo = { id: string; name: string; src: string; demo: boolean };
 type Fact = { text: string; claim?: boolean };
 type Caption = { text: string; facts: Fact[] };
-type ResultMode = 'error' | 'too-few' | 'standard' | 'special' | null;
+type ResultMode = 'too-few' | 'standard' | 'special' | null;
 
 const demoScenes = [
   ['Market morning', '#d3a677', '#68826a', '#f1d8a8'],
@@ -37,11 +37,13 @@ const notesSample =
   'On Saturday, neighbors gathered at the Eastside community garden for our spring workday. Volunteers planted herbs and shared a potluck lunch. Everyone was welcome, and families brought children to help.';
 const voiceSample =
   'Warm, neighborly, and specific. Sound like a person who was there. Keep it plainspoken; celebrate the people, not the organization. Avoid grand claims, jargon, and too many exclamation points.';
-const samplesSample = [
-  'A little work, a lot of good company. Thanks to everyone who joined our garden workday.',
-  'The best part of a community garden is the community. Saturday was a lovely reminder.',
-  'Herbs in the ground, lunch on the table, neighbors all around. That is a good Saturday.',
+const voiceReferencesSample = [
+  'https://www.instagram.com/p/EXAMPLE1/',
+  'https://www.instagram.com/p/EXAMPLE2/',
+  '',
 ];
+const voiceReferencePlaceholder =
+  'Paste an Instagram post link, e.g. https://www.instagram.com/p/...';
 
 function svgPhoto(index: number): string {
   const [label, sky, middle, foreground] = demoScenes[index % demoScenes.length];
@@ -70,11 +72,11 @@ function makeShortCaption(notes: string): string {
 function App() {
   const [notes, setNotes] = useState('');
   const [voice, setVoice] = useState('');
-  const [samples, setSamples] = useState(['', '', '']);
+  const [voiceReferences, setVoiceReferences] = useState(['', '', '']);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [mode, setMode] = useState<ResultMode>(null);
   const [loading, setLoading] = useState(false);
-  const [errorText, setErrorText] = useState('');
+  const [validationRequested, setValidationRequested] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -115,7 +117,7 @@ function App() {
     objectUrls.current.clear();
     setNotes(notesSample);
     setVoice(voiceSample);
-    setSamples(samplesSample);
+    setVoiceReferences(voiceReferencesSample);
     setPhotos(demoScenes.map(([name], index) => ({
       id: `demo-${index + 1}-${Date.now()}`,
       name: `${name}.svg`,
@@ -123,7 +125,7 @@ function App() {
       demo: true,
     })));
     setMode(null);
-    setErrorText('');
+    setValidationRequested(false);
   };
 
   const startOver = () => {
@@ -133,30 +135,38 @@ function App() {
     objectUrls.current.clear();
     setNotes('');
     setVoice('');
-    setSamples(['', '', '']);
+    setVoiceReferences(['', '', '']);
     setPhotos([]);
     setMode(null);
     setLoading(false);
-    setErrorText('');
+    setValidationRequested(false);
     if (inputRef.current) inputRef.current.value = '';
   };
 
   const draft = () => {
     if (loading) return;
     setMode(null);
-    setErrorText('');
+    setValidationRequested(true);
+    const hasInvalidVoiceReference = voiceReferences.some((link) => {
+      const trimmed = link.trim();
+      return trimmed.length > 0 && !trimmed.startsWith('https://');
+    });
+    const hasMissingVoiceReference = voiceReferences.every((link) => !link.trim());
+    const hasMissingPhotos = photos.length === 0;
+    const hasMissingNotes = !notes.trim();
+    if (
+      hasInvalidVoiceReference ||
+      hasMissingVoiceReference ||
+      hasMissingPhotos ||
+      hasMissingNotes
+    ) {
+      return;
+    }
     setLoading(true);
     timerRef.current = setTimeout(() => {
       setLoading(false);
       timerRef.current = null;
-      if (photos.length === 0 || !notes.trim()) {
-        const missing = [
-          photos.length === 0 ? 'photos' : '',
-          !notes.trim() ? 'event notes' : '',
-        ].filter(Boolean);
-        setErrorText(`Please add ${missing.join(' and ')} before drafting.`);
-        setMode('error');
-      } else if (photos.length < 10) {
+      if (photos.length < 10) {
         setMode('too-few');
       } else if (/very sustainable|recycled/i.test(notes)) {
         setMode('special');
@@ -168,6 +178,14 @@ function App() {
 
   const special = mode === 'special';
   const claim = special ? getClaim(notes) : '';
+  const invalidVoiceReferences = voiceReferences.map((link) => {
+    const trimmed = link.trim();
+    return trimmed.length > 0 && !trimmed.startsWith('https://');
+  });
+  const showMissingVoiceReference =
+    validationRequested && voiceReferences.every((link) => !link.trim());
+  const showMissingPhotos = validationRequested && photos.length === 0;
+  const showMissingNotes = validationRequested && !notes.trim();
   const captionData: Caption[] = special ? [
     {
       text: `A good day in good company. ${claim}`,
@@ -261,6 +279,11 @@ function App() {
                   <span className="field-hint">What happened?</span>
                 </div>
                 <textarea id="event-notes" className="text-field" data-testid="input-event-notes" value={notes} onChange={(event) => { setNotes(event.target.value); setMode(null); }} placeholder="Who was there? What did you do? Anything worth remembering?" />
+                {showMissingNotes && (
+                  <div className="field-error" role="alert" data-testid="error-event-notes">
+                    Add event notes before drafting.
+                  </div>
+                )}
               </div>
 
               <div className="field">
@@ -273,14 +296,40 @@ function App() {
 
               <div className="field">
                 <div className="field-top">
-                  <label>Sample posts</label>
-                  <span className="field-hint">What sounds like you?</span>
+                  <span className="field-label">Link to a past post</span>
                 </div>
-                <div style={{ display: 'grid', gap: 7 }}>
-                  {samples.map((sample, index) => (
-                    <textarea key={`sample-${index}`} aria-label={`Sample post ${index + 1}`} className="text-field short-field" data-testid={`input-sample-post-${index + 1}`} value={sample} onChange={(event) => setSamples((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} placeholder={`Sample post ${index + 1}`} />
+                <div className="voice-reference-fields">
+                  {voiceReferences.map((link, index) => (
+                    <div className="voice-reference-field" key={`sample-link-${index + 1}`}>
+                      <label htmlFor={`sample-post-link-${index + 1}`}>Sample post {index + 1}</label>
+                      <input
+                        id={`sample-post-link-${index + 1}`}
+                        type="text"
+                        inputMode="url"
+                        className="text-field link-input"
+                        data-testid={`input-sample-post-link-${index + 1}`}
+                        aria-invalid={validationRequested && invalidVoiceReferences[index]}
+                        aria-describedby={validationRequested && invalidVoiceReferences[index] ? `sample-post-link-error-${index + 1}` : undefined}
+                        value={link}
+                        onChange={(event) => setVoiceReferences((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))}
+                        placeholder={voiceReferencePlaceholder}
+                      />
+                      {validationRequested && invalidVoiceReferences[index] && (
+                        <div className="field-error" id={`sample-post-link-error-${index + 1}`} role="alert" data-testid={`error-sample-post-link-${index + 1}`}>
+                          Paste a full link starting with https://
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
+                <div className="field-helper">
+                  The prototype saves these links as voice references. It does not read the posts yet.
+                </div>
+                {showMissingVoiceReference && (
+                  <div className="field-error" role="alert" data-testid="error-missing-voice-reference">
+                    Add at least one past post link so the tool has a voice reference.
+                  </div>
+                )}
               </div>
 
               <div className="field">
@@ -311,6 +360,11 @@ function App() {
                     <div className="photo-count" data-testid="text-photo-count">{photos.length} {photos.length === 1 ? 'photo' : 'photos'} ready</div>
                   </>
                 ) : <div className="photo-count" data-testid="text-photo-count">No photos added yet</div>}
+                {showMissingPhotos && (
+                  <div className="field-error" role="alert" data-testid="error-photos">
+                    Add photos before drafting.
+                  </div>
+                )}
               </div>
 
               <div className="actions">
@@ -335,14 +389,18 @@ function App() {
               <div className="result-body">
                 <div className="analyzing" data-testid="status-analyzing"><span className="analyzing-dot" />Analyzing photos…</div>
               </div>
-            ) : mode === 'error' ? (
-              <div className="result-body">
-                <div className="error-box" role="alert" data-testid="status-missing-input"><strong>One more thing before we begin</strong>{errorText}</div>
-              </div>
             ) : mode === 'too-few' ? (
               <div className="result-body">
                 <div className="result-kicker">A small start</div>
                 <h3 className="result-heading" data-testid="text-too-few-title">Too few strong photos to build a set</h3>
+                <div className="voice-reference-summary" data-testid="text-voice-references-used">
+                  <strong>Voice references used:</strong>
+                  {voiceReferences.filter((link) => link.trim()).map((link, index) => (
+                    <div className="voice-reference-line" key={`voice-reference-${index + 1}`}>
+                      {link.trim()}
+                    </div>
+                  ))}
+                </div>
                 <p className="result-intro">Here is one short caption, using only your event notes.</p>
                 <article className="caption-card">
                   <div className="caption-text" data-testid="text-low-photo-caption">{makeShortCaption(notes)}</div>
@@ -378,6 +436,14 @@ function App() {
                     </div>
                   </div>
                   <div className="caption-column">
+                    <div className="voice-reference-summary" data-testid="text-voice-references-used">
+                      <strong>Voice references used:</strong>
+                      {voiceReferences.filter((link) => link.trim()).map((link, index) => (
+                        <div className="voice-reference-line" key={`voice-reference-${index + 1}`}>
+                          {link.trim()}
+                        </div>
+                      ))}
+                    </div>
                     <div className="section-label"><span>Caption options</span><small>3 starting points</small></div>
                     <div className="caption-list">
                       {captionData.map((caption, index) => (
@@ -415,7 +481,7 @@ function App() {
             )}
           </section>
         </div>
-        <footer className="footer-note" data-testid="text-prototype-disclaimer">Prototype: results are prewritten. Nothing posts automatically.</footer>
+        <footer className="footer-note" data-testid="text-prototype-disclaimer">Prototype: results and voice matching are prewritten. Links are saved but not read. Nothing posts automatically.</footer>
       </main>
     </div>
   );
