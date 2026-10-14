@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 
 type Photo = { id: string; name: string; src: string; demo: boolean };
-type Fact = { text: string; claim?: boolean };
-type Caption = { text: string; facts: Fact[] };
+type Fact = { text: string; claim?: boolean; found?: boolean; note?: string };
+type Caption = { text: string; facts: Fact[]; highlight?: string };
 type ResultMode = 'standard' | 'special' | null;
 
 const demoScenes = [
@@ -21,7 +21,7 @@ const demoScenes = [
 ] as const;
 
 const notesSample =
-  'On Saturday, neighbors gathered at the Eastside community garden for our spring workday. Volunteers planted herbs and shared a potluck lunch. Everyone was welcome, and families brought children to help.';
+  'We’re at the flea market selling clothes made with recycled materials. Neighbors stopped by to browse the racks.';
 const voiceSample =
   'Warm, neighborly, and specific. Sound like a person who was there. Keep it plainspoken; celebrate the people, not the organization. Avoid grand claims, jargon, and too many exclamation points.';
 const voiceReferencesSample = [
@@ -42,11 +42,6 @@ function Icon({ kind }: { kind: 'mark' | 'upload' | 'spark' }) {
   if (kind === 'mark') return <span className="brand-mark" aria-hidden="true">d</span>;
   if (kind === 'upload') return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>;
   return <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M16 3.5 18.4 12l8.1 3.6-8.1 3.1L16 27l-2.9-8.3L5 15.6l8.1-3.5L16 3.5Z"/><path d="m25 21 1.2 3.2L29 25.5l-2.8 1.1L25 30l-1.1-3.4-2.9-1.1 2.9-1.3L25 21Z"/></svg>;
-}
-
-function getClaim(notes: string): string {
-  const match = notes.match(/[^.!?\n]*(?:very sustainable|recycled)[^.!?\n]*[.!?]?/i);
-  return match?.[0] ?? '';
 }
 
 function App() {
@@ -176,7 +171,6 @@ function App() {
   };
 
   const special = mode === 'special';
-  const claim = special ? getClaim(notes) : '';
   const invalidVoiceReferences = voiceReferences.map((link) => {
     const trimmed = link.trim();
     return trimmed.length > 0 && !trimmed.startsWith('https://');
@@ -187,49 +181,47 @@ function App() {
   const showMissingNotes = validationRequested && !notes.trim();
   const captionData: Caption[] = special ? [
     {
-      text: `A good day in good company. ${claim}`,
+      text: 'Made with recycled materials and ready for a new home. Find us at the flea market.',
+      highlight: 'Made with recycled materials',
       facts: [
-        { text: 'A good day in good company.', claim: false },
-        { text: claim, claim: true },
+        { text: 'made with recycled materials', claim: true, found: true, note: 'kept as written, no numbers added' },
+        { text: 'at the flea market', found: true },
       ],
     },
     {
-      text: `Neighbors came together, shared a meal, and made something useful. ${claim}`,
+      text: 'Clothes made with recycled materials, now at the flea market.',
+      highlight: 'made with recycled materials',
       facts: [
-        { text: 'Neighbors came together', claim: false },
-        { text: 'shared a meal', claim: false },
-        { text: 'made something useful', claim: false },
-        { text: claim, claim: true },
+        { text: 'made with recycled materials', claim: true, found: true, note: 'kept as written, no numbers added' },
+        { text: 'at the flea market', found: true },
       ],
     },
     {
-      text: `Small moments, shared effort, and a reason to gather again. ${claim}`,
+      text: 'Come see what we made with recycled materials at the flea market.',
+      highlight: 'made with recycled materials',
       facts: [
-        { text: 'shared effort', claim: false },
-        { text: 'a reason to gather again', claim: false },
-        { text: claim, claim: true },
+        { text: 'made with recycled materials', claim: true, found: true, note: 'kept as written, no numbers added' },
+        { text: 'at the flea market', found: true },
       ],
     },
   ] : [
     {
-      text: 'Good things grow when neighbors show up. A few moments from our community day.',
+      text: 'Clothes made with recycled materials, now at the flea market.',
       facts: [
-        { text: 'Neighbors show up', claim: false },
-        { text: 'A community day took place', claim: false },
+        { text: 'Selling clothes at the flea market', found: true },
+        { text: 'Clothes made with recycled materials', found: true },
       ],
     },
     {
-      text: 'A shared table, a little teamwork, and plenty of reasons to feel at home.',
+      text: 'Thanks to everyone who stopped by to browse the racks.',
       facts: [
-        { text: 'A shared table', claim: false },
-        { text: 'People worked together', claim: false },
+        { text: 'People stopped by to browse', found: true },
       ],
     },
     {
-      text: 'Thanks for bringing your time, your hands, and your good company.',
+      text: 'Our most sustainable market day yet.',
       facts: [
-        { text: 'People contributed time and effort', claim: false },
-        { text: 'The gathering was welcoming', claim: false },
+        { text: 'Most sustainable market day yet', found: false, note: 'unsupported claim, not in notes' },
       ],
     },
   ];
@@ -434,8 +426,8 @@ function App() {
                         <article className="caption-card" key={`caption-${index}`} data-testid={`caption-card-${index + 1}`}>
                           <div className="caption-text">
                             <div>
-                              {special && claim && caption.text.includes(claim)
-                                ? <>{caption.text.split(claim).map((part, claimIndex, allParts) => <span key={`part-${claimIndex}`}>{part}{claimIndex < allParts.length - 1 && <mark className="claim-highlight" data-testid={`highlight-sustainability-${index + 1}`}>{claim}</mark>}</span>)}</>
+                              {caption.highlight && caption.text.includes(caption.highlight)
+                                ? <>{caption.text.split(caption.highlight).map((part, claimIndex, allParts) => <span key={`part-${claimIndex}`}>{part}{claimIndex < allParts.length - 1 && <mark className="claim-highlight" data-testid={`highlight-sustainability-${index + 1}`}>{caption.highlight}</mark>}</span>)}</>
                                 : caption.text}
                             </div>
                             <div>
@@ -448,11 +440,11 @@ function App() {
                             <div className="fact-label">Facts in this caption</div>
                             <div className="fact-chips">
                               {caption.facts.map((fact, factIndex) => {
-                                const found = fact.claim || notes.toLowerCase().includes(fact.text.toLowerCase());
+                                const found = fact.found ?? (fact.claim || notes.toLowerCase().includes(fact.text.toLowerCase()));
                                 return <span className={`fact-chip ${found ? 'found' : 'not-found'} ${fact.claim ? 'sustainability-fact' : ''}`} key={`fact-${index}-${factIndex}`} data-testid={`fact-${index + 1}-${factIndex + 1}`}>
-                                  {fact.claim && claim ? <span className="claim-highlight">{claim}</span> : fact.text}
+                                  {fact.claim ? <span className="claim-highlight">{fact.text}</span> : fact.text}
                                   {' — '}{found ? 'Found in notes' : 'Not in notes'}
-                                  {fact.claim && <strong className="claim-note">kept as written, no numbers added</strong>}
+                                  {fact.note && <strong className="claim-note">{fact.note}</strong>}
                                 </span>;
                               })}
                             </div>
