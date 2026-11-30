@@ -119,7 +119,7 @@
 .page-wrap { padding: 51px 0 80px; }
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 40px; align-items: end; margin-bottom: 31px; }
 .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .16em; color: hsl(var(--primary)); font-weight: 700; }
-.intro h1 { font-family: var(--app-font-cursive); font-size: clamp(52px, 6vw, 76px); line-height: 1.15; letter-spacing: -.025em; font-weight: 700; margin: 10px 0 12px; }
+.intro h1 { color: #6B2D91; font-family: var(--app-font-cursive); font-size: clamp(52px, 6vw, 76px); line-height: 1.15; letter-spacing: -.025em; font-weight: 700; margin: 10px 0 12px; }
 .intro-tagline { font-size: 20px; line-height: 1.5; margin: 0 0 14px; max-width: 600px; }
 .intro-copy { color: hsl(var(--muted-foreground)); margin: 0; font-size: 17px; line-height: 1.6; max-width: 600px; }
 .tip-card.prototype-guide { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 12px; padding: 17px; }
