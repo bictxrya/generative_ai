@@ -153,6 +153,9 @@
 .text-field:focus { border-color: hsl(var(--primary) / .7); box-shadow: 0 0 0 3px hsl(var(--primary) / .08); outline: none; }
 .text-field::placeholder { color: hsl(var(--muted-foreground) / .72); }
 .short-field { min-height: 71px; }
+.link-input { min-height: 44px; }
+.field-error { color: #912b24; font-size: 14px; line-height: 1.5; margin-top: 6px; }
+.field-helper { margin-top: 7px; color: hsl(var(--muted-foreground)); line-height: 1.5; }
 .upload-zone {
   border: 1px dashed hsl(var(--primary) / .42); background: hsl(156 25% 96%);
   border-radius: 12px; padding: 14px; display: flex; align-items: center; gap: 12px;

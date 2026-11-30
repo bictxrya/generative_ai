@@ -2,23 +2,23 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { CaptionReview } from './components/caption-review';
 
 type Photo = { id: string; name: string; src: string; demo: boolean };
-type Fact = { text: string; claim?: boolean };
-type Caption = { text: string; facts: Fact[] };
+type Fact = { text: string; found: boolean; claim?: boolean; note?: string };
+type Caption = { text: string; facts: Fact[]; highlight?: string };
 const replacementCaptions: Caption[] = [
   {
     text: 'A few moments from our community gathering.',
-    facts: [{ text: 'community gathering' }],
+    facts: [{ text: 'community gathering', found: true }],
   },
   {
     text: 'Neighbors, shared moments, and time together.',
-    facts: [{ text: 'Neighbors spent time together' }],
+    facts: [{ text: 'Neighbors spent time together', found: true }],
   },
   {
     text: 'A look back at a day of shared effort.',
-    facts: [{ text: 'shared effort' }],
+    facts: [{ text: 'shared effort', found: true }],
   },
 ];
-type ResultMode = 'error' | 'standard' | 'special' | null;
+type ResultMode = 'standard' | 'special' | null;
 
 const demoScenes = [
   ['Market morning', '#d3a677', '#68826a', '#f1d8a8'],
@@ -49,13 +49,13 @@ const photoReasons = [
 ];
 
 const notesSample =
-  'On Saturday, neighbors gathered at the Eastside community garden for our spring workday. Volunteers planted herbs and shared a potluck lunch. Everyone was welcome, and families brought children to help.';
+  'We’re at the flea market selling clothes made with recycled materials. Neighbors stopped by to browse the racks.';
 const voiceSample =
   'Warm, neighborly, and specific. Sound like a person who was there. Keep it plainspoken; celebrate the people, not the organization. Avoid grand claims, jargon, and too many exclamation points.';
 const samplesSample = [
-  'A little work, a lot of good company. Thanks to everyone who joined our garden workday.',
-  'The best part of a community garden is the community. Saturday was a lovely reminder.',
-  'Herbs in the ground, lunch on the table, neighbors all around. That is a good Saturday.',
+  'https://www.instagram.com/p/EXAMPLE1/',
+  'https://www.instagram.com/p/EXAMPLE2/',
+  '',
 ];
 
 function svgPhoto(index: number): string {
@@ -70,20 +70,16 @@ function Icon({ kind }: { kind: 'mark' | 'upload' | 'spark' }) {
   return <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M16 3.5 18.4 12l8.1 3.6-8.1 3.1L16 27l-2.9-8.3L5 15.6l8.1-3.5L16 3.5Z"/><path d="m25 21 1.2 3.2L29 25.5l-2.8 1.1L25 30l-1.1-3.4-2.9-1.1 2.9-1.3L25 21Z"/></svg>;
 }
 
-function getClaim(notes: string): string {
-  const match = notes.match(/[^.!?\n]*(?:very sustainable|recycled)[^.!?\n]*[.!?]?/i);
-  return match?.[0] ?? '';
-}
-
 function App() {
   const [notes, setNotes] = useState('');
+  const [sampleNotesUntouched, setSampleNotesUntouched] = useState(false);
   const [captionRevisions, setCaptionRevisions] = useState<Record<number, number>>({});
   const [voice, setVoice] = useState('');
   const [samples, setSamples] = useState(['', '', '']);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [mode, setMode] = useState<ResultMode>(null);
   const [loading, setLoading] = useState(false);
-  const [errorText, setErrorText] = useState('');
+  const [validationRequested, setValidationRequested] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -123,6 +119,7 @@ function App() {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrls.current.clear();
     setNotes(notesSample);
+    setSampleNotesUntouched(true);
     setVoice(voiceSample);
     setSamples(samplesSample);
     setPhotos(demoScenes.map(([name], index) => ({
@@ -132,7 +129,7 @@ function App() {
       demo: true,
     })));
     setMode(null);
-    setErrorText('');
+    setValidationRequested(false);
   };
 
   const startOver = () => {
@@ -141,12 +138,13 @@ function App() {
     objectUrls.current.forEach((url) => URL.revokeObjectURL(url));
     objectUrls.current.clear();
     setNotes('');
+    setSampleNotesUntouched(false);
     setVoice('');
     setSamples(['', '', '']);
     setPhotos([]);
     setMode(null);
     setLoading(false);
-    setErrorText('');
+    setValidationRequested(false);
     if (inputRef.current) inputRef.current.value = '';
   };
 
@@ -154,15 +152,16 @@ function App() {
     if (loading) return;
     setCaptionRevisions({});
     setMode(null);
-    setErrorText('');
+    setValidationRequested(true);
+    if (!notes.trim() || photos.length === 0 || samples.every((link) => !link.trim()) ||
+      samples.some((link) => link.trim() && !link.trim().startsWith('https://'))) {
+      return;
+    }
     setLoading(true);
     timerRef.current = setTimeout(() => {
       setLoading(false);
       timerRef.current = null;
-      if (!notes.trim()) {
-        setErrorText('Please add event notes before drafting.');
-        setMode('error');
-      } else if (/very sustainable|recycled/i.test(notes)) {
+      if (!sampleNotesUntouched && /very sustainable|recycled/i.test(notes)) {
         setMode('special');
       } else {
         setMode('standard');
@@ -171,52 +170,53 @@ function App() {
   };
 
   const special = mode === 'special';
-  const claim = special ? getClaim(notes) : '';
+  const showMissingNotes = validationRequested && !notes.trim();
+  const showMissingPhotos = validationRequested && photos.length === 0;
+  const showMissingLink = validationRequested && samples.every((link) => !link.trim());
+  const invalidLinks = samples.map((link) => Boolean(link.trim()) && !link.trim().startsWith('https://'));
   const captionData: Caption[] = (special ? [
     {
-      text: `A good day in good company. ${claim}`,
+      text: 'Made with recycled materials and ready for a new home. Find us at the flea market.',
+      highlight: 'Made with recycled materials',
       facts: [
-        { text: 'A good day in good company.', claim: false },
-        { text: claim, claim: true },
+        { text: 'made with recycled materials', found: true, claim: true, note: 'kept as written, no numbers added' },
+        { text: 'at the flea market', found: true },
       ],
     },
     {
-      text: `Neighbors came together, shared a meal, and made something useful. ${claim}`,
+      text: 'Clothes made with recycled materials, now at the flea market.',
+      highlight: 'made with recycled materials',
       facts: [
-        { text: 'Neighbors came together', claim: false },
-        { text: 'shared a meal', claim: false },
-        { text: 'made something useful', claim: false },
-        { text: claim, claim: true },
+        { text: 'made with recycled materials', found: true, claim: true, note: 'kept as written, no numbers added' },
+        { text: 'at the flea market', found: true },
       ],
     },
     {
-      text: `Small moments, shared effort, and a reason to gather again. ${claim}`,
+      text: 'Come see what we made with recycled materials at the flea market.',
+      highlight: 'made with recycled materials',
       facts: [
-        { text: 'shared effort', claim: false },
-        { text: 'a reason to gather again', claim: false },
-        { text: claim, claim: true },
+        { text: 'made with recycled materials', found: true, claim: true, note: 'kept as written, no numbers added' },
+        { text: 'at the flea market', found: true },
       ],
     },
   ] : [
     {
-      text: 'Good things grow when neighbors show up. A few moments from our community day.',
+      text: 'Clothes made with recycled materials, now at the flea market.',
       facts: [
-        { text: 'Neighbors show up', claim: false },
-        { text: 'A community day took place', claim: false },
+        { text: 'Selling clothes at the flea market', found: true },
+        { text: 'Clothes made with recycled materials', found: true },
       ],
     },
     {
-      text: 'A shared table, a little teamwork, and plenty of reasons to feel at home.',
+      text: 'Thanks to everyone who stopped by to browse the racks.',
       facts: [
-        { text: 'A shared table', claim: false },
-        { text: 'People worked together', claim: false },
+        { text: 'People stopped by to browse', found: true },
       ],
     },
     {
-      text: 'Thanks for bringing your time, your hands, and your good company.',
+      text: 'Our most sustainable market day yet.',
       facts: [
-        { text: 'People contributed time and effort', claim: false },
-        { text: 'The gathering was welcoming', claim: false },
+        { text: 'Most sustainable market day yet', found: false, note: 'unsupported claim, not in notes' },
       ],
     },
   ]).map((caption, index) => {
@@ -226,7 +226,7 @@ function App() {
       : caption;
   });
 
-  const setAside = photos.length > 1 ? [photos[photos.length - 1], photos[photos.length - 2]] : [];
+  const setAside = photos.length > 2 ? [photos[photos.length - 1], photos[photos.length - 2]] : [];
   const suggested = photos.filter((photo) => !setAside.some((item) => item.id === photo.id)).slice(0, 8);
 
   return (
@@ -274,7 +274,8 @@ function App() {
                   <label htmlFor="event-notes">Event notes</label>
                   <span className="field-hint">What happened?</span>
                 </div>
-                <textarea id="event-notes" className="text-field" data-testid="input-event-notes" value={notes} onChange={(event) => { setNotes(event.target.value); setMode(null); }} placeholder="Who was there? What did you do? Anything worth remembering?" />
+                <textarea id="event-notes" className="text-field" data-testid="input-event-notes" value={notes} aria-invalid={showMissingNotes} aria-describedby={showMissingNotes ? 'error-event-notes' : undefined} onChange={(event) => { setNotes(event.target.value); setSampleNotesUntouched(false); setMode(null); }} placeholder="Who was there? What did you do? Anything worth remembering?" />
+                {showMissingNotes && <div className="field-error" id="error-event-notes" data-testid="error-event-notes" role="alert">Add event notes before drafting.</div>}
               </div>
 
               <div className="field">
@@ -287,14 +288,31 @@ function App() {
 
               <div className="field">
                 <div className="field-top">
-                  <label>Sample posts</label>
+                  <label htmlFor="sample-post-1">Sample posts</label>
                   <span className="field-hint">What sounds like you?</span>
                 </div>
                 <div style={{ display: 'grid', gap: 7 }}>
                   {samples.map((sample, index) => (
-                    <textarea key={`sample-${index}`} aria-label={`Sample post ${index + 1}`} className="text-field short-field" data-testid={`input-sample-post-${index + 1}`} value={sample} onChange={(event) => setSamples((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} placeholder={`Sample post ${index + 1}`} />
+                    <div key={`sample-${index}`}>
+                      <label htmlFor={`sample-post-${index + 1}`}>Sample post {index + 1}</label>
+                      <input
+                        id={`sample-post-${index + 1}`}
+                        type="text"
+                        inputMode="url"
+                        className="text-field link-input"
+                        data-testid={`input-sample-post-${index + 1}`}
+                        value={sample}
+                        aria-invalid={validationRequested && invalidLinks[index]}
+                        aria-describedby={validationRequested && invalidLinks[index] ? `error-sample-post-${index + 1}` : 'post-link-helper'}
+                        onChange={(event) => { setSamples((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item)); setMode(null); }}
+                        placeholder="Paste an Instagram post link, e.g. https://www.instagram.com/p/..."
+                      />
+                      {validationRequested && invalidLinks[index] && <div className="field-error" id={`error-sample-post-${index + 1}`} data-testid={`error-sample-post-${index + 1}`} role="alert">Paste a full link starting with https://</div>}
+                    </div>
                   ))}
                 </div>
+                <div className="field-helper" id="post-link-helper">Optional: paste a link to one of your past Instagram posts. The prototype saves it as a voice reference but doesn't read it yet. Add at least one.</div>
+                {showMissingLink && <div className="field-error" data-testid="error-missing-post-link" role="alert">Add at least one past post link so the tool has a voice reference.</div>}
               </div>
 
               <div className="field">
@@ -308,7 +326,7 @@ function App() {
                     <strong>Bring the moments</strong>
                     <span>Choose image files from your device.</span>
                   </div>
-                  <input ref={inputRef} id="photo-upload" className="file-input" aria-label="Choose image files" data-testid="input-photo-upload" type="file" accept="image/*" multiple onChange={addFiles} />
+                  <input ref={inputRef} id="photo-upload" className="file-input" aria-label="Choose image files" aria-invalid={showMissingPhotos} aria-describedby={showMissingPhotos ? 'error-photos' : undefined} data-testid="input-photo-upload" type="file" accept="image/*" multiple onChange={addFiles} />
                   <button type="button" className="upload-button" data-testid="button-choose-photos" onClick={() => inputRef.current?.click()}>Choose photos</button>
                 </div>
                 {photos.length > 0 ? (
@@ -325,6 +343,7 @@ function App() {
                     <div className="photo-count" data-testid="text-photo-count">{photos.length} {photos.length === 1 ? 'photo' : 'photos'} ready</div>
                   </>
                 ) : <div className="photo-count" data-testid="text-photo-count">No photos added yet</div>}
+                {showMissingPhotos && <div className="field-error" id="error-photos" data-testid="error-photos" role="alert">Add photos before drafting.</div>}
               </div>
 
               <div className="actions">
@@ -348,10 +367,6 @@ function App() {
             {loading ? (
               <div className="result-body">
                 <div className="analyzing" data-testid="status-analyzing"><span className="analyzing-dot" />Analyzing photos…</div>
-              </div>
-            ) : mode === 'error' ? (
-              <div className="result-body">
-                <div className="error-box" role="alert" data-testid="status-missing-input"><strong>One more thing before we begin</strong>{errorText}</div>
               </div>
             ) : mode === 'standard' || mode === 'special' ? (
               <div className="result-body">
@@ -394,18 +409,18 @@ function App() {
                             ...current,
                             [index]: (current[index] ?? 0) + 1,
                           }))}
-                          highlight={special && claim ? claim : undefined}
-                          unsupportedFacts={caption.facts.filter((fact) => !(fact.claim || notes.toLowerCase().includes(fact.text.toLowerCase()))).map((fact) => fact.text)}
+                          highlight={caption.highlight}
+                          unsupportedFacts={caption.facts.filter((fact) => !fact.found).map((fact) => fact.text)}
                         >
                           <div className="caption-facts">
                             <div className="fact-label">Facts in this caption</div>
                             <div className="fact-chips">
                               {caption.facts.map((fact, factIndex) => {
-                                const found = fact.claim || notes.toLowerCase().includes(fact.text.toLowerCase());
+                                const found = fact.found;
                                 return <span className={`fact-chip ${found ? 'found' : 'not-found'} ${fact.claim ? 'sustainability-fact' : ''}`} key={`fact-${index}-${factIndex}`} data-testid={`fact-${index + 1}-${factIndex + 1}`}>
-                                  {fact.claim && claim ? <span className="claim-highlight">{claim}</span> : fact.text}
+                                  {fact.claim ? <span className="claim-highlight">{fact.text}</span> : fact.text}
                                   {' — '}{found ? 'Found in notes' : 'Not in notes'}
-                                  {fact.claim && <strong className="claim-note">kept as written, no numbers added</strong>}
+                                  {fact.note && <strong className={`claim-note${fact.claim ? ' claim-highlight' : ''}`}>{fact.note}</strong>}
                                 </span>;
                               })}
                             </div>
