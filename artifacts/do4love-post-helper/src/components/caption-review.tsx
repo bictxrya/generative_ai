@@ -7,9 +7,10 @@ type CaptionReviewProps = {
   index: number;
   children?: ReactNode;
   textTestId?: string;
+  onReject?: () => void;
 };
 
-export function CaptionReview({ text, highlight, unsupportedFacts, index, children, textTestId }: CaptionReviewProps) {
+export function CaptionReview({ text, highlight, unsupportedFacts, index, children, textTestId, onReject }: CaptionReviewProps) {
   const [reviewing, setReviewing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editedText, setEditedText] = useState(text);
@@ -101,8 +102,12 @@ export function CaptionReview({ text, highlight, unsupportedFacts, index, childr
               setCopyStatus('');
             }}>Edit caption</button>
             <button type="button" className="quiet-button" onClick={() => {
-              setRejected(true);
-              setReviewing(false);
+              if (onReject) {
+                onReject();
+              } else {
+                setRejected(true);
+                setReviewing(false);
+              }
             }}>Reject caption</button>
           </div>
         )}

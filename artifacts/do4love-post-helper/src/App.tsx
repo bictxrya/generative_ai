@@ -4,6 +4,20 @@ import { CaptionReview } from './components/caption-review';
 type Photo = { id: string; name: string; src: string; demo: boolean };
 type Fact = { text: string; claim?: boolean };
 type Caption = { text: string; facts: Fact[] };
+const replacementCaptions: Caption[] = [
+  {
+    text: 'A few moments from our community gathering.',
+    facts: [{ text: 'community gathering' }],
+  },
+  {
+    text: 'Neighbors, shared moments, and time together.',
+    facts: [{ text: 'Neighbors spent time together' }],
+  },
+  {
+    text: 'A look back at a day of shared effort.',
+    facts: [{ text: 'shared effort' }],
+  },
+];
 type ResultMode = 'error' | 'too-few' | 'standard' | 'special' | null;
 
 const demoScenes = [
@@ -70,6 +84,7 @@ function makeShortCaption(notes: string): string {
 
 function App() {
   const [notes, setNotes] = useState('');
+  const [captionRevisions, setCaptionRevisions] = useState<Record<number, number>>({});
   const [voice, setVoice] = useState('');
   const [samples, setSamples] = useState(['', '', '']);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -144,6 +159,7 @@ function App() {
 
   const draft = () => {
     if (loading) return;
+    setCaptionRevisions({});
     setMode(null);
     setErrorText('');
     setLoading(true);
@@ -169,7 +185,7 @@ function App() {
 
   const special = mode === 'special';
   const claim = special ? getClaim(notes) : '';
-  const captionData: Caption[] = special ? [
+  const captionData: Caption[] = (special ? [
     {
       text: `A good day in good company. ${claim}`,
       facts: [
@@ -216,7 +232,12 @@ function App() {
         { text: 'The gathering was welcoming', claim: false },
       ],
     },
-  ];
+  ]).map((caption, index) => {
+    const revision = captionRevisions[index] ?? 0;
+    return revision > 0
+      ? replacementCaptions[(index + revision - 1) % replacementCaptions.length]
+      : caption;
+  });
 
   const setAside = photos.length > 1 ? [photos[photos.length - 1], photos[photos.length - 2]] : [];
   const suggested = photos.filter((photo) => !setAside.some((item) => item.id === photo.id)).slice(0, 8);
@@ -381,9 +402,13 @@ function App() {
                     <div className="caption-list">
                       {captionData.map((caption, index) => (
                         <CaptionReview
-                          key={`caption-${index}`}
+                          key={`caption-${index}-${captionRevisions[index] ?? 0}`}
                           index={index + 1}
                           text={caption.text}
+                          onReject={() => setCaptionRevisions((current) => ({
+                            ...current,
+                            [index]: (current[index] ?? 0) + 1,
+                          }))}
                           highlight={special && claim ? claim : undefined}
                           unsupportedFacts={caption.facts.filter((fact) => !(fact.claim || notes.toLowerCase().includes(fact.text.toLowerCase()))).map((fact) => fact.text)}
                         >
