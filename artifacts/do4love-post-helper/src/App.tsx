@@ -18,7 +18,7 @@ const replacementCaptions: Caption[] = [
     facts: [{ text: 'shared effort' }],
   },
 ];
-type ResultMode = 'error' | 'too-few' | 'standard' | 'special' | null;
+type ResultMode = 'error' | 'standard' | 'special' | null;
 
 const demoScenes = [
   ['Market morning', '#d3a677', '#68826a', '#f1d8a8'],
@@ -73,13 +73,6 @@ function Icon({ kind }: { kind: 'mark' | 'upload' | 'spark' }) {
 function getClaim(notes: string): string {
   const match = notes.match(/[^.!?\n]*(?:very sustainable|recycled)[^.!?\n]*[.!?]?/i);
   return match?.[0] ?? '';
-}
-
-function makeShortCaption(notes: string): string {
-  const normalized = notes.trim().replace(/\s+/g, ' ');
-  const sentenceEnd = normalized.search(/[.!?](?:\s|$)/);
-  const sentence = sentenceEnd >= 0 ? normalized.slice(0, sentenceEnd + 1) : normalized;
-  return sentence.slice(0, 180).trim();
 }
 
 function App() {
@@ -166,15 +159,9 @@ function App() {
     timerRef.current = setTimeout(() => {
       setLoading(false);
       timerRef.current = null;
-      if (photos.length === 0 || !notes.trim()) {
-        const missing = [
-          photos.length === 0 ? 'photos' : '',
-          !notes.trim() ? 'event notes' : '',
-        ].filter(Boolean);
-        setErrorText(`Please add ${missing.join(' and ')} before drafting.`);
+      if (!notes.trim()) {
+        setErrorText('Please add event notes before drafting.');
         setMode('error');
-      } else if (photos.length < 10) {
-        setMode('too-few');
       } else if (/very sustainable|recycled/i.test(notes)) {
         setMode('special');
       } else {
@@ -365,13 +352,6 @@ function App() {
             ) : mode === 'error' ? (
               <div className="result-body">
                 <div className="error-box" role="alert" data-testid="status-missing-input"><strong>One more thing before we begin</strong>{errorText}</div>
-              </div>
-            ) : mode === 'too-few' ? (
-              <div className="result-body">
-                <div className="result-kicker">A small start</div>
-                <h3 className="result-heading" data-testid="text-too-few-title">Too few strong photos to build a set</h3>
-                <p className="result-intro">Here is one short caption, using only your event notes.</p>
-                <CaptionReview text={makeShortCaption(notes)} unsupportedFacts={[]} index={1} textTestId="text-low-photo-caption" />
               </div>
             ) : mode === 'standard' || mode === 'special' ? (
               <div className="result-body">
