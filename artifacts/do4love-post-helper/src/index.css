@@ -200,6 +200,11 @@
 .aside-name { color: hsl(var(--foreground)); font-weight: 700; font-size: 10px; }
 .aside-reason { color: hsl(var(--muted-foreground)); font-size: 10px; }
 .caption-list { display: grid; gap: 10px; }
+.caption-review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.quiet-button.unsupported-review-button { background: #f5d58a; border-color: #a66b0a; color: #573506; }
+.quiet-button.unsupported-review-button:hover { background: #edc46b; }
+.caption-claim-warning { flex: 1 1 140px; color: #6b460b; font-size: 11px; line-height: 1.5; }
+.caption-restore { padding: 0; border: 0; background: none; color: hsl(var(--primary)); font: inherit; text-decoration: underline; cursor: pointer; }
 .caption-card { border: 1px solid hsl(var(--border)); border-radius: 11px; overflow: hidden; }
 .caption-text { font-family: var(--app-font-serif); font-size: 15px; line-height: 1.5; padding: 13px 14px 11px; }
 .caption-facts { border-top: 1px solid hsl(var(--border) / .8); padding: 9px 11px; background: hsl(42 25% 97%); }

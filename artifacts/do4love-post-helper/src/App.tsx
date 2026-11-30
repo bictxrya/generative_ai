@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { CaptionReview } from './components/caption-review';
 
 type Photo = { id: string; name: string; src: string; demo: boolean };
 type Fact = { text: string; claim?: boolean };
@@ -344,9 +345,7 @@ function App() {
                 <div className="result-kicker">A small start</div>
                 <h3 className="result-heading" data-testid="text-too-few-title">Too few strong photos to build a set</h3>
                 <p className="result-intro">Here is one short caption, using only your event notes.</p>
-                <article className="caption-card">
-                  <div className="caption-text" data-testid="text-low-photo-caption">{makeShortCaption(notes)}</div>
-                </article>
+                <CaptionReview text={makeShortCaption(notes)} unsupportedFacts={[]} index={1} textTestId="text-low-photo-caption" />
               </div>
             ) : mode === 'standard' || mode === 'special' ? (
               <div className="result-body">
@@ -381,12 +380,13 @@ function App() {
                     <div className="section-label"><span>Caption options</span><small>3 starting points</small></div>
                     <div className="caption-list">
                       {captionData.map((caption, index) => (
-                        <article className="caption-card" key={`caption-${index}`} data-testid={`caption-card-${index + 1}`}>
-                          <div className="caption-text">
-                            {special && claim && caption.text.includes(claim)
-                              ? <>{caption.text.split(claim).map((part, claimIndex, allParts) => <span key={`part-${claimIndex}`}>{part}{claimIndex < allParts.length - 1 && <mark className="claim-highlight" data-testid={`highlight-sustainability-${index + 1}`}>{claim}</mark>}</span>)}</>
-                              : caption.text}
-                          </div>
+                        <CaptionReview
+                          key={`caption-${index}`}
+                          index={index + 1}
+                          text={caption.text}
+                          highlight={special && claim ? claim : undefined}
+                          unsupportedFacts={caption.facts.filter((fact) => !(fact.claim || notes.toLowerCase().includes(fact.text.toLowerCase()))).map((fact) => fact.text)}
+                        >
                           <div className="caption-facts">
                             <div className="fact-label">Facts in this caption</div>
                             <div className="fact-chips">
@@ -400,7 +400,7 @@ function App() {
                               })}
                             </div>
                           </div>
-                        </article>
+                        </CaptionReview>
                       ))}
                     </div>
                   </div>
