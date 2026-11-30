@@ -65,7 +65,7 @@ function svgPhoto(index: number): string {
 }
 
 function Icon({ kind }: { kind: 'mark' | 'upload' | 'spark' }) {
-  if (kind === 'mark') return <span className="brand-mark" aria-hidden="true">d</span>;
+  if (kind === 'mark') return <span className="brand-mark" aria-hidden="true">R</span>;
   if (kind === 'upload') return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>;
   return <svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M16 3.5 18.4 12l8.1 3.6-8.1 3.1L16 27l-2.9-8.3L5 15.6l8.1-3.5L16 3.5Z"/><path d="m25 21 1.2 3.2L29 25.5l-2.8 1.1L25 30l-1.1-3.4-2.9-1.1 2.9-1.3L25 21Z"/></svg>;
 }
@@ -248,7 +248,7 @@ function App() {
         <div className="topbar-inner" style={{ display: 'flex', alignItems: 'center' }}>
           <a href={import.meta.env.BASE_URL} className="brand" data-testid="link-brand-home">
             <Icon kind="mark" />
-            <span className="brand-name">Do4Love <span style={{ fontWeight: 500 }}>Post Helper</span></span>
+            <span className="brand-name">RackRecap</span>
           </a>
           <span className="prototype-chip">Team prototype</span>
         </div>
@@ -258,12 +258,17 @@ function App() {
         <section className="intro" aria-labelledby="page-title">
           <div>
             <div className="eyebrow">A little help telling your story</div>
-            <h1 id="page-title">Good work deserves<br />good words.</h1>
-            <p className="intro-copy">Bring the moments and the details. Get a thoughtful first draft your team can make its own.</p>
+            <h1 id="page-title">RackRecap</h1>
+            <p className="intro-tagline">Event photos and notes in, a photo order and honest captions out.</p>
+            <p className="intro-copy">For founders of small, sustainability-focused brands: turn event photos and rough notes into a suggested photo order and captions that use only the facts you provide.</p>
           </div>
-          <aside className="tip-card">
-            <strong>Start with what happened.</strong>
-            A few real details make it easier to keep every caption grounded in your event.
+          <aside className="tip-card prototype-guide" aria-labelledby="prototype-guide-title">
+            <h2 id="prototype-guide-title">How this prototype works</h2>
+            <ul>
+              <li><strong>Working</strong>photo upload, input checks, copy and review</li>
+              <li><strong>Simulated</strong>photo ordering, captions, fact checks, voice matching</li>
+              <li><strong>Planned</strong>live AI, swap and reorder photos</li>
+            </ul>
           </aside>
         </section>
 
@@ -440,7 +445,7 @@ function App() {
             )}
           </section>
         </div>
-        <footer className="footer-note" data-testid="text-prototype-disclaimer">Prototype: results are prewritten. Nothing posts automatically.</footer>
+        <footer className="footer-note" data-testid="text-prototype-disclaimer">RackRecap prototype: results are prewritten. Nothing posts automatically.</footer>
       </main>
     </div>
   );

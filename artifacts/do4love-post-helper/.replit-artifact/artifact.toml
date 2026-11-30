@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/do4love-post-helper/"
-title = "Do4Love Post Helper"
+title = "RackRecap"
 description = "A single-page Wizard-of-Oz prototype for drafting social posts from uploaded photos and event notes. All results are prewritten, with no database, login, or external AI service."
 version = "1.0.0"
 id = "artifacts/do4love-post-helper"
