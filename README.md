@@ -15,6 +15,8 @@ little time.
 - **Demo Video:** [Google Drive link] (viewing access granted to Emelia Hughes and Samuel Huang)
 - **Revision documentation:** this README (sections below)
 - **AI-use disclosure:** see "AI-Use Disclosure" below
+- - **Access:** no login needed. Open the Replit link, click "Use sample event," then Draft.
+- **Code and assets:** in this repository (see the files listed above this README on GitHub).
 
 ## What the prototype does
 The user moves through four steps (Photos, Notes, Voice, Review): they add event
@@ -50,6 +52,7 @@ identifies people. The value to the user is less time on photo selection (about
 
 No live model, backend, database, or API keys. The prewritten content was written
 with help from Claude and entered into the app through Replit prompts.
+Because there is no live model, the "repeat an input three times" check for generative output does not apply to this version. It is listed as a next priority.
 
 **Not included by design:** auto-posting or scheduling.
 
@@ -78,8 +81,7 @@ with help from Claude and entered into the app through Replit prompts.
 | Swap and reorder photos (from my own limitations, not raised by reviewers) | Deferred | Larger build; listed as a next priority |
 
 ## Evaluation
-These tests cover the user experience and the prewritten example outputs. They do
-not measure model accuracy or reliability.
+These tests use sample, synthetic information only, and nothing is stored. They cover the user experience and the prewritten example outputs. They do not measure model accuracy or reliability.
 
 | Case | Input or action | Success criterion | Actual result | Pass, partial, or fail | Implication or next step |
 | --- | --- | --- | --- | --- | --- |
