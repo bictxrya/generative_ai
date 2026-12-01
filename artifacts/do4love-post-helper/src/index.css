@@ -139,6 +139,19 @@
 .panel-subtitle { color: hsl(var(--muted-foreground)); font-size: 12px; margin: 4px 0 0; line-height: 1.45; }
 .step-number { color: hsl(var(--primary)); font-size: 11px; letter-spacing: .1em; font-weight: 700; }
 .form-content { padding: 20px 23px 23px; }
+.wizard-progress-title { margin: 0 0 12px; font-size: 20px; line-height: 1.4; }
+.wizard-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 23px; }
+.wizard-step { border: 1px solid hsl(var(--border)); border-radius: 8px; padding: 8px 5px; background: hsl(var(--card)); color: hsl(var(--muted-foreground)); font-size: 14px; line-height: 1.4; cursor: pointer; }
+.wizard-step span { display: block; font-weight: 700; }
+.wizard-step.current { border-color: hsl(var(--primary)); color: hsl(var(--primary)); background: hsl(var(--secondary)); }
+.wizard-step:disabled { cursor: default; }
+.wizard-step:not(:disabled):hover { background: hsl(var(--secondary)); }
+.wizard-sample { margin-top: 15px; }
+.wizard-links { display: grid; gap: 10px; }
+.wizard-navigation { display: flex; gap: 8px; flex-wrap: wrap; }
+.wizard-summary { display: grid; gap: 17px; }
+.wizard-summary > div { padding-bottom: 14px; border-bottom: 1px solid hsl(var(--border)); }
+.wizard-summary p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .field { margin-bottom: 19px; }
 .field:last-child { margin-bottom: 0; }
 .field-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 7px; }

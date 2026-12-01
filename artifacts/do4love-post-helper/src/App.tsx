@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { CaptionReview } from './components/caption-review';
+import { InputWizard } from './components/input-wizard';
 
 type Photo = { id: string; name: string; src: string; demo: boolean };
 type Fact = { text: string; found: boolean; claim?: boolean; note?: string };
@@ -79,7 +80,8 @@ function App() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [mode, setMode] = useState<ResultMode>(null);
   const [loading, setLoading] = useState(false);
-  const [validationRequested, setValidationRequested] = useState(false);
+  const [inputStep, setInputStep] = useState(1);
+  const [inputSession, setInputSession] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -129,7 +131,8 @@ function App() {
       demo: true,
     })));
     setMode(null);
-    setValidationRequested(false);
+    setInputStep(4);
+    setInputSession((current) => current + 1);
   };
 
   const startOver = () => {
@@ -144,7 +147,8 @@ function App() {
     setPhotos([]);
     setMode(null);
     setLoading(false);
-    setValidationRequested(false);
+    setInputStep(1);
+    setInputSession((current) => current + 1);
     if (inputRef.current) inputRef.current.value = '';
   };
 
@@ -152,7 +156,6 @@ function App() {
     if (loading) return;
     setCaptionRevisions({});
     setMode(null);
-    setValidationRequested(true);
     if (!notes.trim() || photos.length === 0 || samples.every((link) => !link.trim()) ||
       samples.some((link) => link.trim() && !link.trim().startsWith('https://'))) {
       return;
@@ -170,10 +173,6 @@ function App() {
   };
 
   const special = mode === 'special';
-  const showMissingNotes = validationRequested && !notes.trim();
-  const showMissingPhotos = validationRequested && photos.length === 0;
-  const showMissingLink = validationRequested && samples.every((link) => !link.trim());
-  const invalidLinks = samples.map((link) => Boolean(link.trim()) && !link.trim().startsWith('https://'));
   const captionData: Caption[] = (special ? [
     {
       text: 'Made with recycled materials and ready for a new home. Find us at the flea market.',
@@ -249,14 +248,14 @@ function App() {
             <p className="intro-tagline">Event photos and notes in, a photo order and honest captions out.</p>
             <p className="intro-copy">For founders of small, sustainability-focused brands: turn event photos and rough notes into a suggested photo order and captions that use only the facts you provide.</p>
           </div>
-          <aside className="tip-card prototype-guide" aria-labelledby="prototype-guide-title">
+          {inputStep === 1 && <aside className="tip-card prototype-guide" aria-labelledby="prototype-guide-title">
             <h2 id="prototype-guide-title">How this prototype works</h2>
             <ul>
               <li><strong>Working</strong>photo upload, input checks, copy and review</li>
               <li><strong>Simulated</strong>photo ordering, captions, fact checks, voice matching</li>
               <li><strong>Planned</strong>live AI, swap and reorder photos</li>
             </ul>
-          </aside>
+          </aside>}
         </section>
 
         <div className="workspace">
@@ -268,92 +267,26 @@ function App() {
               </div>
               <span className="step-number">01 / INPUT</span>
             </div>
-            <div className="form-content">
-              <div className="field">
-                <div className="field-top">
-                  <label htmlFor="event-notes">Event notes</label>
-                  <span className="field-hint">What happened?</span>
-                </div>
-                <textarea id="event-notes" className="text-field" data-testid="input-event-notes" value={notes} aria-invalid={showMissingNotes} aria-describedby={showMissingNotes ? 'error-event-notes' : undefined} onChange={(event) => { setNotes(event.target.value); setSampleNotesUntouched(false); setMode(null); }} placeholder="Who was there? What did you do? Anything worth remembering?" />
-                {showMissingNotes && <div className="field-error" id="error-event-notes" data-testid="error-event-notes" role="alert">Add event notes before drafting.</div>}
-              </div>
-
-              <div className="field">
-                <div className="field-top">
-                  <label htmlFor="voice-guide">Voice guide</label>
-                  <span className="field-hint">How should it sound?</span>
-                </div>
-                <textarea id="voice-guide" className="text-field short-field" data-testid="input-voice-guide" value={voice} onChange={(event) => setVoice(event.target.value)} placeholder="For example: warm, direct, neighborly." />
-              </div>
-
-              <div className="field">
-                <div className="field-top">
-                  <label htmlFor="sample-post-1">Sample posts</label>
-                  <span className="field-hint">What sounds like you?</span>
-                </div>
-                <div style={{ display: 'grid', gap: 7 }}>
-                  {samples.map((sample, index) => (
-                    <div key={`sample-${index}`}>
-                      <label htmlFor={`sample-post-${index + 1}`}>Sample post {index + 1}</label>
-                      <input
-                        id={`sample-post-${index + 1}`}
-                        type="text"
-                        inputMode="url"
-                        className="text-field link-input"
-                        data-testid={`input-sample-post-${index + 1}`}
-                        value={sample}
-                        aria-invalid={validationRequested && invalidLinks[index]}
-                        aria-describedby={validationRequested && invalidLinks[index] ? `error-sample-post-${index + 1}` : 'post-link-helper'}
-                        onChange={(event) => { setSamples((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item)); setMode(null); }}
-                        placeholder="Paste an Instagram post link, e.g. https://www.instagram.com/p/..."
-                      />
-                      {validationRequested && invalidLinks[index] && <div className="field-error" id={`error-sample-post-${index + 1}`} data-testid={`error-sample-post-${index + 1}`} role="alert">Paste a full link starting with https://</div>}
-                    </div>
-                  ))}
-                </div>
-                <div className="field-helper" id="post-link-helper">Optional: paste a link to one of your past Instagram posts. The prototype saves it as a voice reference but doesn't read it yet. Add at least one.</div>
-                {showMissingLink && <div className="field-error" data-testid="error-missing-post-link" role="alert">Add at least one past post link so the tool has a voice reference.</div>}
-              </div>
-
-              <div className="field">
-                <div className="field-top">
-                  <label htmlFor="photo-upload">Photos</label>
-                  <span className="field-hint">Add several images</span>
-                </div>
-                <div className="upload-zone">
-                  <div className="upload-symbol"><Icon kind="upload" /></div>
-                  <div className="upload-copy">
-                    <strong>Bring the moments</strong>
-                    <span>Choose image files from your device.</span>
-                  </div>
-                  <input ref={inputRef} id="photo-upload" className="file-input" aria-label="Choose image files" aria-invalid={showMissingPhotos} aria-describedby={showMissingPhotos ? 'error-photos' : undefined} data-testid="input-photo-upload" type="file" accept="image/*" multiple onChange={addFiles} />
-                  <button type="button" className="upload-button" data-testid="button-choose-photos" onClick={() => inputRef.current?.click()}>Choose photos</button>
-                </div>
-                {photos.length > 0 ? (
-                  <>
-                    <div className="photo-strip" aria-label={`${photos.length} selected photos`}>
-                      {photos.map((photo, index) => (
-                        <div className="photo-thumb" key={photo.id} data-testid={`photo-preview-${photo.id}`}>
-                          <img src={photo.src} alt={`${photo.name}, photo ${index + 1}`} />
-                          <span className="photo-index">{index + 1}</span>
-                          <button type="button" className="remove-photo" aria-label={`Remove ${photo.name}`} data-testid={`button-remove-photo-${photo.id}`} onClick={() => removePhoto(photo)}>×</button>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="photo-count" data-testid="text-photo-count">{photos.length} {photos.length === 1 ? 'photo' : 'photos'} ready</div>
-                  </>
-                ) : <div className="photo-count" data-testid="text-photo-count">No photos added yet</div>}
-                {showMissingPhotos && <div className="field-error" id="error-photos" data-testid="error-photos" role="alert">Add photos before drafting.</div>}
-              </div>
-
-              <div className="actions">
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" className="primary-button" data-testid="button-draft" onClick={draft} disabled={loading}>Draft captions</button>
-                  <button type="button" className="quiet-button" data-testid="button-use-sample" onClick={useSample}>Use sample event</button>
-                </div>
-                <button type="button" className="quiet-button" data-testid="button-start-over" onClick={startOver}>Start over</button>
-              </div>
-            </div>
+            <InputWizard
+              key={inputSession}
+              step={inputStep}
+              onStepChange={setInputStep}
+              photos={photos}
+              notes={notes}
+              voice={voice}
+              links={samples}
+              onNotesChange={(value) => { setNotes(value); setSampleNotesUntouched(false); setMode(null); }}
+              onVoiceChange={setVoice}
+              onLinkChange={(index, value) => { setSamples((current) => current.map((item, itemIndex) => itemIndex === index ? value : item)); setMode(null); }}
+              onFilesChange={addFiles}
+              onRemovePhoto={removePhoto}
+              inputRef={inputRef}
+              uploadIcon={<Icon kind="upload" />}
+              onUseSample={useSample}
+              onStartOver={startOver}
+              onDraft={draft}
+              loading={loading}
+            />
           </section>
 
           <section className="panel result-panel" aria-labelledby="result-title" aria-live="polite">
