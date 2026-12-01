@@ -12,7 +12,7 @@ little time.
 
 ## Links
 - **Prototype (Replit):** (https://do-4-love-post-helper.replit.app/do4love-post-helper/). Click "Use sample event," then Draft.
-- **Demo Video:** [Google Drive link] (viewing access granted to Emelia Hughes and Samuel Huang)
+- **Demo Video:** (https://drive.google.com/file/d/1brBTeAJQLMptldv0gUldv_6zS-7oP-GG/view?usp=drive_link) (viewing access granted to Emelia Hughes and Samuel Huang)
 - **Revision documentation:** this README (sections below)
 - **AI-use disclosure:** see "AI-Use Disclosure" below
 - - **Access:** no login needed. Open the Replit link, click "Use sample event," then Draft.
@@ -130,4 +130,4 @@ Builds on the AI-use record in my Project Problem Framing.
 - **AI inside the product:** a vision model would tag and rank photos with a reason for each; a language model would draft captions in the brand's voice and list their facts. Inputs are photos, notes, a voice guide, and a past-post link. Outputs are a photo order, set-aside photos, and captions with a facts panel. Currently all outputs are prewritten.
 
 ## Demo Video
-[Google Drive link]
+(https://drive.google.com/file/d/1brBTeAJQLMptldv0gUldv_6zS-7oP-GG/view?usp=drive_link)
