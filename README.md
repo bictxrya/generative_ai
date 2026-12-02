@@ -15,8 +15,10 @@ little time.
 - **Demo Video:** (https://drive.google.com/file/d/1brBTeAJQLMptldv0gUldv_6zS-7oP-GG/view?usp=drive_link) (viewing access granted to Emelia Hughes and Samuel Huang)
 - **Revision documentation:** this README (sections below)
 - **AI-use disclosure:** see "AI-Use Disclosure" below
-- - **Access:** no login needed. Open the Replit link, click "Use sample event," then Draft.
+- **Access:** no login needed. Open the Replit link, click "Use sample event," then Draft.
 - **Code and assets:** in this repository (see the files listed above this README on GitHub).
+- **Final PRD:** [prd-final.md](prd-final.md)
+- **Implementation and ethics write-up:** [implementation-ethics.md](implementation-ethics.md)
 
 ## What the prototype does
 The user moves through four steps (Photos, Notes, Voice, Review): they add event
